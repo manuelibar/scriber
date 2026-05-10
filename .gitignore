@@ -1,0 +1,4 @@
+# scriber-server and scriber-client are tracked as git submodules.
+# Pull them along with the parent via:  git clone --recursive <url>
+# Or after a plain clone:                git submodule update --init
+

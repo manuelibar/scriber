@@ -1,0 +1,6 @@
+[submodule "scriber-server"]
+	path = scriber-server
+	url = git@github.com:manuelibar/scriber-server.git
+[submodule "scriber-client"]
+	path = scriber-client
+	url = git@github.com:manuelibar/scriber-client.git
