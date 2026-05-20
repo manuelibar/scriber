@@ -55,19 +55,14 @@ if systemctl list-unit-files docker.service >/dev/null 2>&1; then
     sudo systemctl restart docker
     ok "rootful docker now uses the nvidia runtime"
 else
-    warn "docker.service not found; attempting rootless Docker setup"
+    warn "docker.service not found; install/enable rootful Docker before starting STT services"
 fi
 
-step "rootless docker fallback"
-if command -v dockerd-rootless-setuptool.sh >/dev/null 2>&1; then
-    if dockerd-rootless-setuptool.sh install; then
-        systemctl --user enable --now docker.service
-        ok "rootless docker service enabled"
-    else
-        warn "rootless Docker setup failed; rootful Docker must be available at /var/run/docker.sock"
-    fi
+step "docker socket"
+if [[ -S /var/run/docker.sock ]]; then
+    ok "rootful docker socket available at /var/run/docker.sock"
 else
-    warn "dockerd-rootless-setuptool.sh not found; using rootful Docker only"
+    warn "docker socket is not available yet. Run: sudo systemctl enable --now docker"
 fi
 
 step "next steps"
