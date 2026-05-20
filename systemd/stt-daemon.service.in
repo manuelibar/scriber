@@ -1,0 +1,15 @@
+[Unit]
+Description=STT dictation daemon
+After=graphical-session.target stt-backend.service
+Wants=graphical-session.target stt-backend.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/stt daemon
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,105 +1,118 @@
-# scriber
+# STT / Scriber
 
-Self-hosted, push-to-talk dictation that targets a tmux pane. Built to dictate prompts into Claude Code (or any TUI) running inside tmux.
+Terminal-first, self-hosted speech-to-text for dictating into named streams. The repo is still named `scriber`, but the user-facing command is `stt`.
 
-## Why
+## What it does
 
-Wispr Flow has no Linux client. This is a minimal, self-hosted equivalent that focuses on one workflow: speak → text appears in a chosen tmux pane, no Enter, you review and submit.
-
-Inference runs locally on a NVIDIA GPU using `nvidia/parakeet-tdt-0.6b-v2` (English-only). No API costs.
+- Hold right-Ctrl, speak, release.
+- The daemon transcribes locally through the Whisper backend at `127.0.0.1:8765`.
+- Final text is inserted into exactly one selected stream.
+- Each stream is an STT-owned PTY session; no terminal multiplexer is required.
+- Streams can be assigned slots 1-9 and selected with right-Ctrl + number.
+- `stt monitor` shows selected stream, recording duration, and a live audio level meter.
+- Raw WAV and JSON transcript diagnostics live under `~/.local/state/stt/transcripts` by default, not the repo root.
 
 ## Components
 
-```
-scriber/
-├── scriber-server/    # Python — FastAPI + NeMo Parakeet (independent repo)
-└── scriber-client/    # Go — daemon + CLI (independent repo)
-```
+- `scriber-server/`: Python FastAPI + OpenAI Whisper backend.
+- `scriber-client/`: Go daemon + `stt` CLI for hotkeys, audio capture, IPC, stream registry, and PTY output.
+- `.private/docker-compose.yml`: generated, machine-local Compose orchestration for backend services.
 
-The two are separate repos so they can be released independently. After you push them to remotes, formalize as submodules — see `.gitignore` for the commands.
+## Fresh setup
 
-## Install
+Requirements: Docker, NVIDIA driver + `nvidia-container-toolkit` for GPU use, PipeWire/PulseAudio, `input` group access for evdev hotkeys, and either Go+gcc or Docker for building the client.
 
-Two paths. The server can run native or in Docker; the client is always a host-installed Go binary (it talks to the host's tmux, mic, and `/dev/input/*`).
-
-### Path A — Docker server + native client (recommended for distribution)
-
-Requirements: NVIDIA driver, Docker, tmux, pipewire-pulse, and `nvidia-container-toolkit` (so `--gpus` works).
+1. Install Docker/GPU prerequisites if needed:
 
 ```bash
-# one-shot installer for Docker + nvidia-container-toolkit + group membership:
 ./setup-docker.sh
-# then LOG OUT and back in (so the 'docker' and 'input' groups become effective)
-
-# server (image build downloads model — first build is slow, ~5 GB):
-cd scriber-server
-docker compose up -d --build
-docker compose logs -f scriber-server   # watch warm-up
-
-# client (uses Docker just to build — output is a host binary):
-cd ../scriber-client
-make build-docker
-make install                            # copies dist/scriber to ~/.local/bin/
-# or natively, if you have Go + gcc on the host:
-make build install
+# then log out and back in if group membership changed
 ```
 
-### Path B — native server + native client
-
-Requirements: NVIDIA driver, Go 1.23+, gcc / build-essential, [`uv`](https://github.com/astral-sh/uv), tmux, pipewire-pulse.
+2. Create private orchestration config and install the host CLI:
 
 ```bash
-./setup.sh
+make setup
 ```
 
-`setup.sh` installs system packages, creates a Python 3.12 venv with NeMo + Parakeet, builds the Go client, drops systemd user units, and enables them. See `scriber-server/README.md` and `scriber-client/README.md` for per-repo manual steps.
+This creates `.private/.env`, copies `docker-compose.private.yml.example` to `.private/docker-compose.yml` without overwriting local edits, and installs `~/.local/bin/stt`. It intentionally does not touch the existing `~/.local/bin/scriber` Hermes wrapper.
 
-### Required regardless of path
+3. Install and start the user services:
 
 ```bash
-sudo usermod -aG input $USER     # then log out / log in (one-time)
+make services-start
+make logs
+curl http://127.0.0.1:8765/healthz
 ```
 
-evdev needs `input` group membership to read keyboard devices.
-
-## Workflow
+4. Run diagnostics:
 
 ```bash
-tmux new -s work
-
-# in a tmux pane:
-scriber attach --alias claude-main
-claude
-
-# split tmux: Ctrl-b "
-# in the new pane:
-scriber attach --alias claude-aux
-claude
-
-scriber list
-# active → claude-main (%1)
-#         claude-aux  (%3)
-
-# anywhere on the desktop, hold right-Ctrl and speak:
-# → text appears in claude-main's input box (no Enter — you review & submit)
-
-# switch active target:
-#   tap right-Super (global hotkey) — notification shows new active
-#   or: scriber switch claude-aux
-
-# pane closed / claude exited → scriber auto-detaches with notification
+stt doctor
 ```
 
-Lock-toggle: double-tap right-Ctrl to start a locked recording, single-tap to stop. Same as Wispr Flow.
+The hotkey/audio/PTY daemon stays host-native because it needs host mic, `/dev/input/*`, and user-session access. `make services-install` installs user services for the backend and daemon; `make services-start` starts them.
 
-## Troubleshooting
+## Daily terminal workflow
 
-- `scriber doctor` — runs every check and prints actionable fixes.
-- `journalctl --user -u scriber-server -f` — server logs (native path).
-- `docker compose logs -f scriber-server` — server logs (Docker path).
-- `journalctl --user -u scriber-daemon -f` — client/daemon logs.
-- `~/.local/state/scriber/transcripts/*.json` — failsafe per-transcript records (always written, even when output fails).
+Start a managed terminal stream:
+
+```bash
+stt attach codex-main
+```
+
+This opens a shell inside an STT-owned PTY. Run your terminal app inside it, then speak into the selected stream:
+
+```bash
+codex
+```
+
+From another terminal, create or manage more streams:
+
+```bash
+stt attach notes
+stt stream set-slot codex-main 1
+stt stream set-slot notes 2
+stt streams
+stt select codex-main
+stt cycle
+stt monitor
+```
+
+`stt attach NAME` starts a managed terminal, registers it as stream `NAME`, and selects it. `stt attach NAME -- codex` starts `codex` directly inside that managed terminal. `stt select NAME` chooses the one stream that receives final dictated text.
+
+Use right-Ctrl + `1` through `9` to select a slotted stream without returning to the CLI. Holding right-Ctrl still records to the currently selected stream.
+
+## Storage and cleanup
+
+Default state paths:
+
+- Config: `~/.config/stt/config.yml`
+- Registry: `~/.local/state/stt/registry.json`
+- Transcript diagnostics: `~/.local/state/stt/transcripts/`
+- IPC socket: `$XDG_RUNTIME_DIR/stt/daemon.sock`
+
+If older POC captures exist in this repo root, move them manually instead of deleting them automatically:
+
+```bash
+mkdir -p ~/.local/state/stt/transcripts/imported-from-poc
+mv ~/Projects/scriber/*.wav ~/Projects/scriber/*.json ~/.local/state/stt/transcripts/imported-from-poc/ 2>/dev/null || true
+```
+
+The `.gitignore` also protects against accidental timestamped root WAV/JSON artifacts.
+
+## Make targets
+
+- `make setup`: create `.private/` config and install `stt`.
+- `make up`: start backend services via `.private/docker-compose.yml`.
+- `make down`: stop backend services.
+- `make logs`: follow backend logs.
+- `make doctor`: run `stt doctor`.
+- `make test`: run Go tests and Python compile checks.
+- `make install`: build/install the host `stt` CLI.
+- `make services-install`: install and enable user services.
+- `make services-start`: start backend and daemon user services.
 
 ## Status
 
-MVP. v1 supports tmux output only. Deferred to v2: type-into-focused-window, clipboard mode, LLM cleanup, streaming long-form, screen multiplexer, click-overlay window picker.
+Implemented now: private Compose backend orchestration, `stt` CLI install, STT state defaults, STT-owned PTY streams, selected-stream-only routing, stream slot hotkeys, live monitor/VU meter, and user services. Future work: partial transcript preview and optional clipboard/Meet/Discord targets.

@@ -1,0 +1,40 @@
+# Private STT backend compose template.
+# `make setup` copies this file to .private/docker-compose.yml. Paths below are
+# intentionally relative to .private/ after that copy.
+
+services:
+  stt-server:
+    build:
+      context: ../scriber-server
+      args:
+        BUILD_CACHE_MODEL: ${BUILD_CACHE_MODEL:-1}
+    image: stt-server:latest
+    container_name: stt-server
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      SCRIBER_WHISPER_MODEL: ${STT_WHISPER_MODEL:-base.en}
+      SCRIBER_WHISPER_DEVICE: ${STT_WHISPER_DEVICE:-auto}
+      SCRIBER_WHISPER_LANGUAGE: ${STT_WHISPER_LANGUAGE:-en}
+      SCRIBER_WHISPER_CACHE_DIR: /cache/whisper
+      SCRIBER_SILENCE_RMS_THRESHOLD: ${STT_SILENCE_RMS_THRESHOLD:-0.0005}
+    volumes:
+      - stt-cache:/cache
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8765/healthz').read(); sys.exit(0)\""]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  stt-cache:
