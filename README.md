@@ -1,10 +1,10 @@
 # STT / Scriber
 
-Terminal-first, self-hosted speech-to-text for dictating into named streams. The repo is still named `scriber`, but the user-facing command is `stt`.
+Terminal-first, self-hosted speech-to-text for dictating into slotted terminal streams. The repo is still named `scriber`, but the user-facing command is `stt`.
 
 ## What it does
 
-- Hold right-Ctrl, speak, release.
+- Hold right-Ctrl for one second, speak, release.
 - The daemon transcribes locally through the Whisper backend at `127.0.0.1:8765`.
 - Final text is inserted into exactly one selected stream.
 - Each stream is an STT-owned PTY session; no terminal multiplexer is required.
@@ -91,7 +91,7 @@ stt monitor
 `stt monitor` starts its transcript history at monitor launch, keeps the stats/stream header visible, and shows a sliding history window under each attached terminal. Use `stt monitor --history-limit 20` to keep only 20 session records, `--history-limit 0` to hide history, or `--history-stream NAME` to show one stream's session history.
 `stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before 2026-05-01`, `--keep-last 50`, and `--orphan-audio`.
 
-Use right-Ctrl + `1` through `9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `0` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl still records to the currently selected stream.
+Use right-Ctrl + `1` through `9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `0` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream.
 
 ## Storage and cleanup
 

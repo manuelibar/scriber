@@ -12,7 +12,7 @@ step() { printf "\n\033[1;36m== %s ==\033[0m\n" "$*"; }
 ok()   { printf "  \033[32m✓\033[0m %s\n" "$*"; }
 warn() { printf "  \033[33m!\033[0m %s\n" "$*"; }
 
-step "docker.io + rootless prerequisites"
+step "docker.io + runtime prerequisites"
 if ! command -v docker >/dev/null 2>&1 || [[ ! -S /var/run/docker.sock && ! -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock" ]]; then
     sudo apt-get update -qq
     sudo apt-get install -y docker.io

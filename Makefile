@@ -9,7 +9,7 @@ STT_BIN := $(HOME)/.local/bin/stt
 .PHONY: setup private-config install build up down logs daemon doctor test clean
 
 setup: private-config install
-	@echo "STT setup ready. Run 'stt start', then 'stt attach NAME' in a terminal."
+	@echo "STT setup ready. Run 'stt start', then 'stt attach [NAME]' in a terminal."
 
 private-config:
 	@mkdir -p $(PRIVATE_DIR)
