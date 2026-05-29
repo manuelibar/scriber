@@ -66,7 +66,7 @@ Suggested defaults:
 - Talk key: `KEY_RIGHTCTRL`
 - Cancel key: `KEY_ESC`
 - Slot keys: `KEY_F1` through `KEY_F9`, mapped to slots 1 through 9
-- Query key: `KEY_F10`
+- Query key: `KEY_SLASH`
 
 Timing parameters should be configurable:
 

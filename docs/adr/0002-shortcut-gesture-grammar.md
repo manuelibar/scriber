@@ -12,7 +12,7 @@ Context:
 ## Decision
 
 The default talk key is `KEY_RIGHTCTRL`, cancel is `KEY_ESC`, query is
-`KEY_F10`, and slot selection is `KEY_RIGHTCTRL + KEY_F1..KEY_F9`.
+`KEY_SLASH`, and slot selection is `KEY_RIGHTCTRL + KEY_F1..KEY_F9`.
 
 The gesture recognizer emits semantic commands:
 

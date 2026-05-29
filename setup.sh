@@ -54,7 +54,7 @@ hotkey:
   talk_key: KEY_RIGHTCTRL
   cycle_key: KEY_RIGHTMETA
   cancel_key: KEY_ESC
-  query_key: KEY_F10
+  query_key: KEY_SLASH
   hold_threshold_ms: 1000
   double_tap_window_ms: 300
 

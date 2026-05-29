@@ -103,7 +103,7 @@ stt monitor
 `stt monitor` starts its transcript history at monitor launch, keeps the stats/stream header visible, and shows a sliding history window under each attached terminal. Use `stt monitor --history-limit 20` to keep only 20 session records, `--history-limit 0` to hide history, or `--history-stream NAME` to show one stream's session history.
 `stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before YYYY-MM-DD`, `--keep-last 50`, and `--orphan-audio`.
 
-Use right-Ctrl + `F1` through `F9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `F10` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream. Double-stroke right-Ctrl to start locked recording, then stroke it again to stop.
+Use right-Ctrl + `F1` through `F9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `/` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream. Double-stroke right-Ctrl to start locked recording, then stroke it again to stop.
 
 ## Storage and cleanup
 
