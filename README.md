@@ -8,8 +8,8 @@ Terminal-first, self-hosted speech-to-text for dictating into slotted terminal s
 - The daemon transcribes locally through the Whisper backend at `127.0.0.1:8765`.
 - Final text is inserted into exactly one selected stream.
 - Each stream is an STT-owned PTY session; no terminal multiplexer is required.
-- Streams automatically take slots 1-9 and can be selected with right-Ctrl + number.
-- `stt monitor` shows daemon state, selected target, streams, monitor-session transcript history, recording duration, and a live audio level meter.
+- Streams automatically take slots 1-9 and can be selected with right-Ctrl + F1-F9.
+- `stt monitor` shows daemon stage, selected target, streams, active durable jobs, monitor-session transcript history, recording duration, and a live audio level meter.
 - Raw WAV and JSON transcript diagnostics live under `~/.local/state/stt/transcripts` by default, not the repo root.
 
 ## Components
@@ -91,6 +91,7 @@ stt monitor --once
 stt select codex-main
 stt cycle
 stt paste
+stt redeem --from notes --to codex-main --last 1
 stt history prune --dry-run
 stt detach 1
 stt monitor
@@ -98,10 +99,11 @@ stt monitor
 
 `stt attach [NAME]` starts a managed terminal, optionally labels it with `NAME`, assigns it a slot, and selects it. `stt attach [NAME] -- codex` starts `codex` directly inside that managed terminal. `stt detach SLOT` removes an unnamed or named stream by slot number. `stt select NAME` chooses a named stream that receives final dictated text.
 `stt paste [N]` replays the last N non-empty transcripts into the selected stream; without N it pastes the latest one.
+`stt redeem --from A --to B --last N` moves the last N delivered transcript messages from stream A's history to stream B's history and pastes the redeemed text into stream B. If `--from` is omitted, it defaults visibly to the active stream.
 `stt monitor` starts its transcript history at monitor launch, keeps the stats/stream header visible, and shows a sliding history window under each attached terminal. Use `stt monitor --history-limit 20` to keep only 20 session records, `--history-limit 0` to hide history, or `--history-stream NAME` to show one stream's session history.
 `stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before YYYY-MM-DD`, `--keep-last 50`, and `--orphan-audio`.
 
-Use right-Ctrl + `1` through `9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `0` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream.
+Use right-Ctrl + `F1` through `F9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `F10` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream. Double-stroke right-Ctrl to start locked recording, then stroke it again to stop.
 
 ## Storage and cleanup
 
