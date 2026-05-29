@@ -8,8 +8,8 @@ Terminal-first, self-hosted speech-to-text for dictating into named streams. The
 - The daemon transcribes locally through the Whisper backend at `127.0.0.1:8765`.
 - Final text is inserted into exactly one selected stream.
 - Each stream is an STT-owned PTY session; no terminal multiplexer is required.
-- Streams can be assigned slots 1-9 and selected with right-Ctrl + number.
-- `stt monitor` shows selected stream, recording duration, and a live audio level meter.
+- Streams automatically take slots 1-9 and can be selected with right-Ctrl + number.
+- `stt monitor` shows daemon state, selected target, streams, monitor-session transcript history, recording duration, and a live audio level meter.
 - Raw WAV and JSON transcript diagnostics live under `~/.local/state/stt/transcripts` by default, not the repo root.
 
 ## Components
@@ -37,13 +37,13 @@ make setup
 
 This creates `.private/.env`, copies `docker-compose.private.yml.example` to `.private/docker-compose.yml` without overwriting local edits, and installs `~/.local/bin/stt`. It intentionally does not touch the existing `~/.local/bin/scriber` Hermes wrapper.
 
-3. Install and start the user services:
+3. Start STT:
 
 ```bash
-make services-start
-make logs
-curl http://127.0.0.1:8765/healthz
+stt start
 ```
+
+This creates missing private backend config, starts the Docker backend, waits for `127.0.0.1:8765/healthz`, and starts the host daemon in the background. The daemon log is written to `~/.local/state/stt/daemon.log`.
 
 4. Run diagnostics:
 
@@ -51,7 +51,13 @@ curl http://127.0.0.1:8765/healthz
 stt doctor
 ```
 
-The hotkey/audio/PTY daemon stays host-native because it needs host mic, `/dev/input/*`, and user-session access. `make services-install` installs user services for the backend and daemon; `make services-start` starts them.
+The hotkey/audio/PTY daemon stays host-native because it needs host mic, `/dev/input/*`, and user-session access. This project does not install or enable user services; start STT explicitly with `stt start` when you need it.
+
+5. Stop STT:
+
+```bash
+stt shutdown
+```
 
 ## Daily terminal workflow
 
@@ -71,17 +77,21 @@ From another terminal, create or manage more streams:
 
 ```bash
 stt attach notes
-stt stream set-slot codex-main 1
-stt stream set-slot notes 2
-stt streams
+stt monitor --once
 stt select codex-main
 stt cycle
+stt paste
+stt history prune --dry-run
+stt detach 1
 stt monitor
 ```
 
-`stt attach NAME` starts a managed terminal, registers it as stream `NAME`, and selects it. `stt attach NAME -- codex` starts `codex` directly inside that managed terminal. `stt select NAME` chooses the one stream that receives final dictated text.
+`stt attach [NAME]` starts a managed terminal, optionally labels it with `NAME`, assigns it a slot, and selects it. `stt attach [NAME] -- codex` starts `codex` directly inside that managed terminal. `stt detach SLOT` removes an unnamed or named stream by slot number. `stt select NAME` chooses a named stream that receives final dictated text.
+`stt paste [N]` replays the last N non-empty transcripts into the selected stream; without N it pastes the latest one.
+`stt monitor` starts its transcript history at monitor launch, keeps the stats/stream header visible, and shows a sliding history window under each attached terminal. Use `stt monitor --history-limit 20` to keep only 20 session records, `--history-limit 0` to hide history, or `--history-stream NAME` to show one stream's session history.
+`stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before 2026-05-01`, `--keep-last 50`, and `--orphan-audio`.
 
-Use right-Ctrl + `1` through `9` to select a slotted stream without returning to the CLI. Holding right-Ctrl still records to the currently selected stream.
+Use right-Ctrl + `1` through `9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `0` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl still records to the currently selected stream.
 
 ## Storage and cleanup
 
@@ -107,12 +117,11 @@ The `.gitignore` also protects against accidental timestamped root WAV/JSON arti
 - `make up`: start backend services via `.private/docker-compose.yml`.
 - `make down`: stop backend services.
 - `make logs`: follow backend logs.
+- `make daemon`: run the host STT daemon in the foreground.
 - `make doctor`: run `stt doctor`.
 - `make test`: run Go tests and Python compile checks.
 - `make install`: build/install the host `stt` CLI.
-- `make services-install`: install and enable user services.
-- `make services-start`: start backend and daemon user services.
 
 ## Status
 
-Implemented now: private Compose backend orchestration, `stt` CLI install, STT state defaults, STT-owned PTY streams, selected-stream-only routing, stream slot hotkeys, live monitor/VU meter, and user services. Future work: partial transcript preview and optional clipboard/Meet/Discord targets.
+Implemented now: private Compose backend orchestration, `stt` CLI install, STT state defaults, STT-owned PTY streams, selected-stream-only routing, stream slot hotkeys, and live monitor/VU meter. Future work: partial transcript preview and optional clipboard/Meet/Discord targets.

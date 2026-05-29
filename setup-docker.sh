@@ -50,26 +50,20 @@ ok "nvidia-ctk: $(nvidia-ctk --version | head -1)"
 
 step "docker runtime configuration"
 sudo nvidia-ctk runtime configure --runtime=docker
-if systemctl list-unit-files docker.service >/dev/null 2>&1; then
-    sudo systemctl enable --now docker
-    sudo systemctl restart docker
-    ok "rootful docker now uses the nvidia runtime"
-else
-    warn "docker.service not found; install/enable rootful Docker before starting STT services"
-fi
+warn "Docker runtime configuration updated; restart Docker manually before starting STT services"
 
 step "docker socket"
 if [[ -S /var/run/docker.sock ]]; then
     ok "rootful docker socket available at /var/run/docker.sock"
 else
-    warn "docker socket is not available yet. Run: sudo systemctl enable --now docker"
+    warn "docker socket is not available yet. Start Docker manually, then rerun: docker info"
 fi
 
 step "next steps"
 echo "  1) Log out and back in (or close+reopen this terminal session) so"
 echo "     the 'docker' and 'input' groups become effective."
-echo "  2) From the repo root, create private config and start backend services:"
+echo "  2) From the repo root, create private config and install the CLI:"
 echo "       make setup"
-echo "       make services-start"
-echo "  3) Watch warm-up: make logs"
-echo "  4) Once /healthz is OK, run: stt doctor"
+echo "  3) Start STT:"
+echo "       stt start"
+echo "  4) Once startup completes, run: stt doctor"

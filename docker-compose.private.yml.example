@@ -10,7 +10,6 @@ services:
         BUILD_CACHE_MODEL: ${BUILD_CACHE_MODEL:-1}
     image: stt-server:latest
     container_name: stt-server
-    restart: unless-stopped
     deploy:
       resources:
         reservations:

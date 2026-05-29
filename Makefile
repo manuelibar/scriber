@@ -5,12 +5,11 @@ COMPOSE_FILE := $(PRIVATE_DIR)/docker-compose.yml
 ENV_FILE := $(PRIVATE_DIR)/.env
 COMPOSE := ./scripts/stt-docker-compose.sh
 STT_BIN := $(HOME)/.local/bin/stt
-SYSTEMD_USER_DIR := $(HOME)/.config/systemd/user
 
-.PHONY: setup private-config install build up down logs doctor test services-install services-start services-stop services-status clean
+.PHONY: setup private-config install build up down logs daemon doctor test clean
 
-setup: private-config install services-install
-	@echo "STT setup ready. Services are enabled; run 'make services-start' now or log in again."
+setup: private-config install
+	@echo "STT setup ready. Run 'stt start', then 'stt attach NAME' in a terminal."
 
 private-config:
 	@mkdir -p $(PRIVATE_DIR)
@@ -47,6 +46,13 @@ down: private-config
 logs: private-config
 	$(COMPOSE) logs -f stt-server
 
+daemon:
+	@if [[ -x "$(STT_BIN)" ]]; then \
+		"$(STT_BIN)" daemon; \
+	else \
+		$(MAKE) -C scriber-client build >/dev/null && ./scriber-client/dist/stt daemon; \
+	fi
+
 doctor:
 	@if [[ -x "$(STT_BIN)" ]]; then \
 		"$(STT_BIN)" doctor; \
@@ -57,25 +63,6 @@ doctor:
 test:
 	$(MAKE) -C scriber-client test
 	cd scriber-server && python3 -m compileall -q scriber_server
-
-services-install: private-config install
-	@mkdir -p "$(SYSTEMD_USER_DIR)"
-	@sed 's|@REPO@|$(CURDIR)|g' systemd/stt-backend.service.in > "$(SYSTEMD_USER_DIR)/stt-backend.service"
-	@sed 's|@REPO@|$(CURDIR)|g' systemd/stt-daemon.service.in > "$(SYSTEMD_USER_DIR)/stt-daemon.service"
-	systemctl --user daemon-reload
-	systemctl --user enable stt-backend.service stt-daemon.service
-	@echo "installed user services: stt-backend.service stt-daemon.service"
-
-services-start: services-install
-	systemctl --user start stt-backend.service
-	systemctl --user restart stt-daemon.service
-
-services-stop:
-	-systemctl --user stop stt-daemon.service
-	-systemctl --user stop stt-backend.service
-
-services-status:
-	systemctl --user status stt-backend.service stt-daemon.service --no-pager
 
 clean:
 	$(MAKE) -C scriber-client clean

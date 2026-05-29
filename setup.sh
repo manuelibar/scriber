@@ -55,7 +55,8 @@ hotkey:
   device: auto
   talk_key: KEY_RIGHTCTRL
   cycle_key: KEY_RIGHTMETA
-  hold_threshold_ms: 180
+  cancel_key: KEY_ESC
+  hold_threshold_ms: 1000
   double_tap_window_ms: 350
 
 audio:
@@ -84,22 +85,17 @@ step "private backend config"
 cd "$HERE"
 make private-config
 
-# 6. systemd user units
-step "systemd user units"
-UNITDIR="$HOME/.config/systemd/user"
-mkdir -p "$UNITDIR"
-sed "s|@REPO@|$HERE|g" "$HERE/systemd/stt-backend.service.in" > "$UNITDIR/stt-backend.service"
-sed "s|@REPO@|$HERE|g" "$HERE/systemd/stt-daemon.service.in" > "$UNITDIR/stt-daemon.service"
-systemctl --user daemon-reload
-systemctl --user enable stt-backend.service stt-daemon.service
-ok "units installed and enabled"
+# 6. manual startup
+step "manual startup"
+ok "no user services installed; start STT explicitly when needed"
 
 step "next steps"
 echo "  1) If you were just added to the 'input' group, log out and back in."
-echo "  2) Start the services:"
-echo "       systemctl --user start stt-backend"
-echo "       systemctl --user restart stt-daemon"
+echo "  2) Start STT:"
+echo "       stt start"
 echo "  3) Run 'stt doctor' to verify everything is green."
 echo "  4) In a terminal: stt attach codex"
 echo "  5) Run codex inside that managed terminal."
 echo "  6) Hold right-Ctrl, speak, release. Text lands in the selected stream."
+echo "  7) Stop STT when done:"
+echo "       stt shutdown"
