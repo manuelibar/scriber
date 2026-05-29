@@ -8,21 +8,14 @@ if [[ "${1:-}" == "config" ]]; then
     exec docker compose -f "$REPO/.private/docker-compose.yml" --env-file "$REPO/.private/.env" "$@"
 fi
 
-if [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/docker.sock" ]]; then
-    export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"
-elif [[ -S /var/run/docker.sock ]]; then
-    unset DOCKER_HOST
-else
+if [[ ! -S /var/run/docker.sock ]]; then
     cat >&2 <<'EOF'
-No Docker daemon socket is available.
-
-Expected either:
-  - rootful Docker at /var/run/docker.sock, or
-  - rootless Docker at $XDG_RUNTIME_DIR/docker.sock.
+Rootful Docker is not available at /var/run/docker.sock.
 
 Run ./setup-docker.sh, then log out and back in if group membership changed.
 EOF
     exit 1
 fi
 
+unset DOCKER_HOST
 exec docker compose -f "$REPO/.private/docker-compose.yml" --env-file "$REPO/.private/.env" "$@"

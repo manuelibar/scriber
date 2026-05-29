@@ -2,6 +2,8 @@
 # `make setup` copies this file to .private/docker-compose.yml. Paths below are
 # intentionally relative to .private/ after that copy.
 
+name: stt
+
 services:
   stt-server:
     build:
@@ -9,16 +11,23 @@ services:
       args:
         BUILD_CACHE_MODEL: ${BUILD_CACHE_MODEL:-1}
     image: stt-server:latest
-    container_name: stt-server
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         reservations:
           devices:
             - driver: nvidia
-              count: 1
+              count: ${STT_GPU_COUNT:-1}
               capabilities: [gpu]
     ports:
-      - "127.0.0.1:8765:8765"
+      - "${STT_SERVER_HOST:-127.0.0.1}:${STT_SERVER_PORT:-8765}:8765"
     environment:
       PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
       SCRIBER_WHISPER_MODEL: ${STT_WHISPER_MODEL:-base.en}

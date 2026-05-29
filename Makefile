@@ -19,6 +19,9 @@ private-config:
 			'STT_WHISPER_DEVICE=auto' \
 			'STT_WHISPER_LANGUAGE=en' \
 			'STT_SILENCE_RMS_THRESHOLD=0.0005' \
+			'STT_SERVER_HOST=127.0.0.1' \
+			'STT_SERVER_PORT=8765' \
+			'STT_GPU_COUNT=1' \
 			'BUILD_CACHE_MODEL=1' > $(ENV_FILE); \
 		echo "created $(ENV_FILE)"; \
 	else \

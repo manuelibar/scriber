@@ -1,6 +1,6 @@
-# STT / Scriber
+# STT
 
-Terminal-first, self-hosted speech-to-text for dictating into slotted terminal streams. The repo is still named `scriber`, but the user-facing command is `stt`.
+Terminal-first, self-hosted speech-to-text for dictating into slotted terminal streams.
 
 ## What it does
 
@@ -20,7 +20,7 @@ Terminal-first, self-hosted speech-to-text for dictating into slotted terminal s
 
 ## Fresh setup
 
-Requirements: Docker, NVIDIA driver + `nvidia-container-toolkit` for GPU use, PipeWire/PulseAudio, `input` group access for evdev hotkeys, and either Go+gcc or Docker for building the client.
+Requirements: NVIDIA driver for GPU use and a Linux desktop session with PipeWire/PulseAudio.
 
 1. Install Docker/GPU prerequisites if needed:
 
@@ -29,13 +29,23 @@ Requirements: Docker, NVIDIA driver + `nvidia-container-toolkit` for GPU use, Pi
 # then log out and back in if group membership changed
 ```
 
-2. Create private orchestration config and install the host CLI:
+2. Install host dependencies, create private orchestration config, and install the host CLI:
 
 ```bash
-make setup
+./setup.sh
 ```
 
-This creates `.private/.env`, copies `docker-compose.private.yml.example` to `.private/docker-compose.yml` without overwriting local edits, and installs `~/.local/bin/stt`. It intentionally does not touch the existing `~/.local/bin/scriber` Hermes wrapper.
+This installs the native client build dependencies, creates `.private/.env`, copies `docker-compose.private.yml.example` to `.private/docker-compose.yml`, writes the default user config if missing, and installs `~/.local/bin/stt`.
+
+The generated Compose config uses the stable project name `stt`, NVIDIA GPU device reservations, a non-root server process, a read-only runtime filesystem, dropped Linux capabilities, a named model-cache volume, and localhost-only port publishing. Tune `.private/.env` for model, GPU count, and host port:
+
+```bash
+STT_WHISPER_MODEL=base.en
+STT_GPU_COUNT=1
+STT_SERVER_HOST=127.0.0.1
+STT_SERVER_PORT=8765
+BUILD_CACHE_MODEL=1
+```
 
 3. Start STT:
 
@@ -89,7 +99,7 @@ stt monitor
 `stt attach [NAME]` starts a managed terminal, optionally labels it with `NAME`, assigns it a slot, and selects it. `stt attach [NAME] -- codex` starts `codex` directly inside that managed terminal. `stt detach SLOT` removes an unnamed or named stream by slot number. `stt select NAME` chooses a named stream that receives final dictated text.
 `stt paste [N]` replays the last N non-empty transcripts into the selected stream; without N it pastes the latest one.
 `stt monitor` starts its transcript history at monitor launch, keeps the stats/stream header visible, and shows a sliding history window under each attached terminal. Use `stt monitor --history-limit 20` to keep only 20 session records, `--history-limit 0` to hide history, or `--history-stream NAME` to show one stream's session history.
-`stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before 2026-05-01`, `--keep-last 50`, and `--orphan-audio`.
+`stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before YYYY-MM-DD`, `--keep-last 50`, and `--orphan-audio`.
 
 Use right-Ctrl + `1` through `9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `0` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream.
 
@@ -102,14 +112,7 @@ Default state paths:
 - Transcript diagnostics: `~/.local/state/stt/transcripts/`
 - IPC socket: `$XDG_RUNTIME_DIR/stt/daemon.sock`
 
-If older POC captures exist in this repo root, move them manually instead of deleting them automatically:
-
-```bash
-mkdir -p ~/.local/state/stt/transcripts/imported-from-poc
-mv ~/Projects/scriber/*.wav ~/Projects/scriber/*.json ~/.local/state/stt/transcripts/imported-from-poc/ 2>/dev/null || true
-```
-
-The `.gitignore` also protects against accidental timestamped root WAV/JSON artifacts.
+The `.gitignore` protects against accidental timestamped root WAV/JSON artifacts.
 
 ## Make targets
 
@@ -121,7 +124,3 @@ The `.gitignore` also protects against accidental timestamped root WAV/JSON arti
 - `make doctor`: run `stt doctor`.
 - `make test`: run Go tests and Python compile checks.
 - `make install`: build/install the host `stt` CLI.
-
-## Status
-
-Implemented now: private Compose backend orchestration, `stt` CLI install, STT state defaults, STT-owned PTY streams, selected-stream-only routing, stream slot hotkeys, and live monitor/VU meter. Future work: partial transcript preview and optional clipboard/Meet/Discord targets.

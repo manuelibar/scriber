@@ -13,11 +13,10 @@ CLIENT="$HERE/scriber-client"
 step() { printf "\n\033[1;36m== %s ==\033[0m\n" "$*"; }
 ok()   { printf "  \033[32m✓\033[0m %s\n" "$*"; }
 warn() { printf "  \033[33m!\033[0m %s\n" "$*"; }
-fail() { printf "  \033[31m✗\033[0m %s\n" "$*"; exit 1; }
 
 # 1. system packages
 step "system packages"
-NEEDED=(golang-go build-essential pipewire-pulse libnotify-bin curl)
+NEEDED=(golang-go build-essential pipewire-pulse libnotify-bin)
 MISSING=()
 for pkg in "${NEEDED[@]}"; do
     dpkg -s "$pkg" >/dev/null 2>&1 || MISSING+=("$pkg")
@@ -38,9 +37,8 @@ else
 fi
 
 # 3. client build
-step "scriber-client (native, CGO)"
+step "stt client (native, CGO)"
 cd "$CLIENT"
-go mod tidy
 mkdir -p "$HOME/.local/bin"
 CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o "$HOME/.local/bin/stt" ./cmd/scriber
 ok "built: $HOME/.local/bin/stt"
