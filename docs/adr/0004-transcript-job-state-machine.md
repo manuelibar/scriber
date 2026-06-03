@@ -26,13 +26,13 @@ Durable captures use explicit stages:
 - `QueuedForCommand`
 - `ApplyingCommand`
 - `CommandApplied`
-- `Delivered`
+- `BufferFinalized`
 - `Failed`
 
 `Failed` records include the failed stage, error text, audio path when
 available, and retry eligibility. ASR failures persist a history record with the
-audio path. Delivery failures persist transcript text in history so `stt paste`
-or fix workflows can recover useful text.
+audio path. Checkpoint diagnostics are persisted separately from visible history
+so `stt paste` and fix workflows operate on finalized owned transcript text.
 
 ## Consequences
 
@@ -42,3 +42,4 @@ buffering into one ambiguous state. Startup can retry `AudioFinalized`,
 `Delivering` work from durable metadata. Command captures recover through
 `QueuedForCommand` and `ApplyingCommand`. `Buffered` captures are already staged
 in the persisted stream buffer and do not need replay on daemon startup.
+`BufferFinalized` records are visible transcript history.

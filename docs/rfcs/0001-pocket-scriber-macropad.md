@@ -235,7 +235,7 @@ Useful events to speak:
 - Active stream changed: "scriber selected".
 - Current status requested: "active stream scriber, daemon idle".
 - Capture started or locked: short tone or "recording".
-- Capture finalized: "transcribing", then "delivered to scriber".
+- Capture finalized: "transcribing", then "checkpoint buffered for scriber".
 - Error: "delivery failed", "no stream selected", "backend unavailable".
 
 The term "AFK mode" can remain a user-facing preset later, but the first design

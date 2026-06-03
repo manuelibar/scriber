@@ -102,7 +102,7 @@ stt monitor
 
 `stt attach [NAME]` starts a managed terminal, optionally labels it with `NAME`, assigns it a slot, and selects it. `stt attach --language es-ES notes` pins a stream to Spanish; locale regions are normalized to Whisper language codes. `stt attach [NAME] -- codex` starts `codex` directly inside that managed terminal. `stt detach SLOT` removes an unnamed or named stream by slot number. `stt select NAME` chooses a named stream that receives streamed checkpoints and finalized buffer paste.
 `stt paste [N]` stages the last N visible, owned transcripts in the selected stream buffer; raw checkpoint diagnostics are skipped.
-`stt fix --from A --to B --last N` moves the last N delivered transcript messages from stream A's history to stream B's history and stages the fixed text in stream B's buffer. If `--from` is omitted, it defaults visibly to the active stream.
+`stt fix --from A --to B --last N` moves the last N visible owned transcript messages from stream A's history to stream B's history and stages the fixed text in stream B's buffer. If `--from` is omitted, it defaults visibly to the active stream.
 `stt history ls [STREAM]` reads persisted owned history immediately, with `--offset` and `--limit` for paging from the newest matching messages.
 `stt monitor` is dashboard-only by default. Use `stt monitor --history-limit 20` to opt into a small session history window, or `--history-stream NAME` to show one stream's session history.
 `stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before YYYY-MM-DD`, `--keep-last 50`, and `--orphan-audio`.

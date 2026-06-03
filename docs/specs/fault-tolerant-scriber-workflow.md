@@ -150,8 +150,8 @@ Every capture should move through durable stages with a stable `capture_id`:
 9. `QueuedForCommand`: persist a spoken command targeting a stream buffer.
 10. `ApplyingCommand`: run the command-mode buffer edit.
 11. `CommandApplied`: persist command-mode success.
-12. `Delivered`: persist explicit PTY delivery success for direct paste/fix
-   style operations.
+12. `BufferFinalized`: persist Codex-finalized buffer text as visible owned
+   transcript history.
 13. `Failed`: persist the failed stage, error, and retry eligibility.
 
 Startup recovery must scan durable captures and jobs:
@@ -163,8 +163,8 @@ Startup recovery must scan durable captures and jobs:
   candidate.
 - Command `Transcribed`, `QueuedForCommand`, or `ApplyingCommand` becomes a
   command retry candidate.
-- `Buffered`, `CommandApplied`, and `Delivered` remain immutable except for
-  later fix or command metadata.
+- `Buffered`, `CommandApplied`, and `BufferFinalized` remain immutable except
+  for later fix or command metadata.
 
 The monitor state should expose the current stage and age of each active job.
 The UI should never collapse `StoppingCapture`, `SavingAudio`, `Transcribing`,
@@ -194,8 +194,8 @@ stt fix --to codex-main --last 1
 ```
 
 If `--from` is omitted, the command may default to the active stream at the time
-the selected messages were delivered, but the exact default must be visible in
-the confirmation or monitor output.
+the command is requested, but the exact default must be visible in the
+confirmation or monitor output.
 
 ## State Ownership Rules
 
