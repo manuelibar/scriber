@@ -19,12 +19,12 @@ intermediate step.
 - Keep hotkey handling responsive even when audio, ASR, notification, history,
   or PTY delivery work is slow or stuck.
 - Make every meaningful intermediate artifact durable enough to resume,
-  retry, inspect, or redeem after a failure.
+  retry, inspect, or fix after a failure.
 - Model the daemon as communicating sequential processes: independent workers
   communicate by explicit messages over bounded channels or durable queues.
 - Preserve terminal-first dictation into slotted PTY streams.
 - Support a shortcut grammar where push-to-talk, locked dictation, slot
-  selection, target query, cancel, and redemption commands compose without
+  selection, target query, cancel, and fix commands compose without
   interfering with each other.
 
 ## Non-Goals
@@ -46,8 +46,8 @@ The final shortcut experience must provide:
   For example, talk key + `F1` selects slot 1.
 - Current stream query: use a talk-key chord plus a query key to report the
   selected stream.
-- Redemption: move the last N transcript messages from one stream history to
-  another stream history and paste the redeemed text into the destination PTY.
+- Fix: move the last N transcript messages from one stream history to another
+  stream history and stage the fixed text into the destination buffer.
   Removing already-pasted text from the wrong PTY is out of scope.
 
 The talk key must not consume unrelated shortcuts. It acts as a local gesture
@@ -113,8 +113,14 @@ Required processes:
 - `CaptureSpooler`: persists in-flight audio chunks and capture metadata.
 - `Finalizer`: turns completed captures into transcript jobs.
 - `ASRWorker`: sends audio to ASR and records transcription results.
-- `DeliveryWorker`: sends final text to the selected PTY target.
-- `HistoryStore`: records transcript status, stream ownership, and redemption
+- `DeliveryWorker`: streams checkpoint text and appends it to the selected
+  stream buffer.
+- `CommandWorker`: applies spoken command captures to a specific stream buffer.
+- `BufferFinalizationWorker`: serializes end-buffer and paste-finalized jobs,
+  finalizes staged buffer text through Codex before visible history
+  persistence, and keeps the buffer intact on finalization or persistence
+  failure.
+- `HistoryStore`: records transcript status, stream ownership, and fix
   events.
 - `StreamRegistry`: owns stream selection, slot assignment, target liveness,
   and active-stream state.
@@ -140,43 +146,51 @@ Every capture should move through durable stages with a stable `capture_id`:
 5. `QueuedForASR`: persist an ASR job referencing the finalized audio.
 6. `Transcribed`: persist transcript text, raw ASR output, timing, and errors.
 7. `QueuedForDelivery`: persist intended stream and target at delivery time.
-8. `Delivered`: persist PTY delivery success and final stream ownership.
-9. `Failed`: persist the failed stage, error, and retry eligibility.
+8. `Buffered`: persist that dictated text has been staged in the stream buffer.
+9. `QueuedForCommand`: persist a spoken command targeting a stream buffer.
+10. `ApplyingCommand`: run the command-mode buffer edit.
+11. `CommandApplied`: persist command-mode success.
+12. `Delivered`: persist explicit PTY delivery success for direct paste/fix
+   style operations.
+13. `Failed`: persist the failed stage, error, and retry eligibility.
 
 Startup recovery must scan durable captures and jobs:
 
 - `Recording` or `StoppingCapture` with an inflight PCM file becomes
   `AudioFinalized` if enough audio exists, otherwise `Failed`.
 - `AudioFinalized` or `QueuedForASR` becomes an ASR retry candidate.
-- `Transcribed` or `QueuedForDelivery` becomes a delivery retry candidate.
-- `Delivered` remains immutable except for later redemption metadata.
+- Dictation `Transcribed` or `QueuedForDelivery` becomes a delivery retry
+  candidate.
+- Command `Transcribed`, `QueuedForCommand`, or `ApplyingCommand` becomes a
+  command retry candidate.
+- `Buffered`, `CommandApplied`, and `Delivered` remain immutable except for
+  later fix or command metadata.
 
 The monitor state should expose the current stage and age of each active job.
 The UI should never collapse `StoppingCapture`, `SavingAudio`, `Transcribing`,
 and `Delivering` into a single ambiguous state.
 
-## Redemption Workflow
+## Fix Workflow
 
-Redemption operates on transcript history, not on terminal screen state.
+Fixing operates on transcript history, not on terminal screen state.
 
 Required behavior:
 
-1. User requests redemption of the last N messages from source stream A to
+1. User requests a fix of the last N messages from source stream A to
    destination stream B.
-2. `HistoryStore` selects the last N delivered, non-empty transcript messages
+2. `HistoryStore` selects the last N visible, non-empty transcript messages
    owned by stream A.
-3. A `RedeemMessages` command records a history mutation:
+3. A `FixMessages` command records a history mutation:
    `from_stream=A`, `to_stream=B`, `message_ids=[...]`.
-4. `DeliveryWorker` pastes the redeemed text into stream B's current PTY
-   target.
-5. The original paste into stream A remains in the PTY. The history view marks
-   those messages as redeemed out of A and into B.
+4. `DeliveryWorker` stages the fixed text in stream B's current buffer.
+5. Any previously streamed or pasted text in stream A remains in the PTY. The
+   history view marks those messages as fixed out of A and into B.
 
 Possible CLI shape:
 
 ```bash
-stt redeem --from notes --to codex-main --last 3
-stt redeem --to codex-main --last 1
+stt fix --from notes --to codex-main --last 3
+stt fix --to codex-main --last 1
 ```
 
 If `--from` is omitted, the command may default to the active stream at the time
@@ -187,7 +201,7 @@ the confirmation or monitor output.
 
 - The recorder owns microphone state and never calls ASR or PTY delivery.
 - The stream registry owns active stream selection and slot metadata.
-- Transcript history is append-only except for explicit redemption records.
+- Transcript history is append-only except for explicit fix records.
 - Notifications are best-effort and must be safe to drop.
 - Monitor reads must use snapshots and must not call slow liveness checks inline.
 - Shared mutable state across workers is forbidden unless it is behind a single
@@ -215,8 +229,8 @@ Required ADRs:
 - `docs/adr/0005-stream-registry-and-delivery-ownership.md`: decide how active
   stream selection, slot assignment, liveness checks, PTY delivery, and monitor
   snapshots are owned without blocking unrelated work.
-- `docs/adr/0006-transcript-history-redemption.md`: decide the append-only
-  history model, redemption record shape, source/destination semantics, and CLI
+- `docs/adr/0006-transcript-history-fixes.md`: decide the append-only
+  history model, fix record shape, source/destination semantics, and CLI
   behavior for moving the last N messages between streams.
 - `docs/adr/0007-best-effort-notifications.md`: decide notification queueing,
   coalescing, timeout, and drop behavior so notifications cannot block hotkey
@@ -233,14 +247,17 @@ implements that area.
 - A daemon restart can recover an in-flight audio file into a failed or queued
   transcript record.
 - An ASR timeout leaves a durable failed transcript record with the audio path.
-- A delivery failure leaves transcript text in history and makes retry or
-  redemption possible.
+- A checkpoint streaming failure leaves transcript diagnostics available and
+  keeps the hidden buffer available for retry or fixes.
 - Notifications cannot delay key gesture processing.
 - Stream liveness checks cannot hold the registry lock while doing I/O.
 - The shortcut grammar passes tests for hold, double-stroke lock, slot chord,
   target query chord, cancel, and suppression of the chord's talk-key release.
-- Redemption moves history ownership for the last N messages and pastes the text
-  into the destination PTY without attempting to edit the source PTY.
+- Ending a buffer runs Codex finalization before visible history persistence,
+  and a queued finalized-buffer paste cannot overtake its preceding
+  finalization.
+- Fixing moves history ownership for the last N messages and stages the text
+  in the destination buffer without attempting to edit the source PTY.
 - The required ADRs exist for every implemented decision area and link back to
   this spec.
 
@@ -254,5 +271,5 @@ implements that area.
    stage states.
 5. Add in-flight audio spooling and startup recovery.
 6. Persist transcript job stages and make ASR/delivery retryable.
-7. Add redemption commands and history mutation records.
+7. Add fix commands and history mutation records.
 8. Move registry liveness checks outside locks and add IPC client timeouts.

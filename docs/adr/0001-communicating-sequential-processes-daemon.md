@@ -21,7 +21,7 @@ channels:
 - `Finalizer`: queues finalized audio for ASR.
 - `ASRWorker`: owns ASR calls and transcription result persistence.
 - `DeliveryWorker`: owns PTY delivery attempts and final history writes.
-- `HistoryStore`: transcript JSON plus append-only redemption records.
+- `HistoryStore`: transcript JSON plus append-only fix records.
 - `StreamRegistry`: stream selection, slot assignment, and target metadata.
 - `NotificationWorker`: bounded best-effort desktop notifications.
 - `MonitorPublisher`: IPC monitor response from state snapshots.

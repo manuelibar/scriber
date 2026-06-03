@@ -15,7 +15,7 @@ private-config:
 	@mkdir -p $(PRIVATE_DIR)
 	@if [[ ! -f $(ENV_FILE) ]]; then \
 		printf '%s\n' \
-			'STT_WHISPER_MODEL=base.en' \
+			'STT_WHISPER_MODEL=base' \
 			'STT_WHISPER_DEVICE=auto' \
 			'STT_WHISPER_LANGUAGE=en' \
 			'STT_SILENCE_RMS_THRESHOLD=0.0005' \

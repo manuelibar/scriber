@@ -18,8 +18,8 @@ the mutex for process/socket I/O, then reacquires it only to apply status
 changes.
 
 Delivery persists the intended stream and target before attempting PTY output.
-Named-stream delivery is available for redemption so the destination stream, not
-the active stream, receives redeemed text.
+Named-stream delivery is available for fixes so the destination stream, not the
+active stream, receives fixed text.
 
 ## Consequences
 

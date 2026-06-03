@@ -174,7 +174,7 @@ Recommended if buying or building a dedicated Scriber pad.
 ```
 
 Open point: `Lock` may be redundant if `Talk` already supports double-stroke
-locking. It could become "redeem last", "repeat status", or "mute feedback".
+locking. It could become "fix last", "repeat status", or "mute feedback".
 
 ## Scriber Input Model
 

@@ -55,6 +55,8 @@ hotkey:
   cycle_key: KEY_RIGHTMETA
   cancel_key: KEY_ESC
   query_key: KEY_SLASH
+  finalize_key: KEY_ENTER
+  command_key: KEY_M
   hold_threshold_ms: 1000
   double_tap_window_ms: 300
 
@@ -73,6 +75,10 @@ ui:
 storage:
   transcripts_dir: ~/.local/state/stt/transcripts
   registry_path: ~/.local/state/stt/registry.json
+
+command_mode:
+  codex_command: codex
+  timeout_ms: 60000
 YAML
     ok "config written: $CFG"
 else
@@ -95,6 +101,8 @@ echo "       stt start"
 echo "  3) Run 'stt doctor' to verify everything is green."
 echo "  4) In a terminal: stt attach codex"
 echo "  5) Run codex inside that managed terminal."
-echo "  6) Hold right-Ctrl for one second, speak, release. Text lands in the selected stream."
-echo "  7) Stop STT when done:"
+echo "  6) Hold right-Ctrl for one second, speak, release. The checkpoint streams and enters the hidden buffer."
+echo "  7) Press right-Ctrl + Enter to end and finalize the selected buffer; tap Enter again while holding right-Ctrl to paste the finalized text."
+echo "  8) Press right-Ctrl + M to toggle command mode for spoken buffer edits."
+echo "  9) Stop STT when done:"
 echo "       stt shutdown"

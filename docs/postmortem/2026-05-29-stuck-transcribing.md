@@ -40,7 +40,7 @@ The latest transcript artifact was older than the stuck state:
 The ASR backend was healthy:
 
 ```json
-{"ok":true,"backend":"openai-whisper","model":"base.en","device":"cuda"}
+{"ok":true,"backend":"openai-whisper","model":"base","device":"cuda"}
 ```
 
 No orphan transcript audio was found by:
@@ -128,4 +128,4 @@ Forward-looking recommendations are tracked in
 [Fault-Tolerant Scriber Workflow](../specs/fault-tolerant-scriber-workflow.md).
 That spec uses this postmortem as its initial context and describes the desired
 communicating-sequential-processes workflow, durable recovery stages, shortcut
-grammar, and redemption behavior.
+grammar, and fix behavior.
