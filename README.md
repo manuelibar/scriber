@@ -7,7 +7,7 @@ Terminal-first, self-hosted speech-to-text for dictating into slotted terminal s
 - Hold right-Ctrl for one second, speak, release.
 - The daemon transcribes locally through the Whisper backend at `127.0.0.1:8765`.
 - Each checkpoint is immediately streamed into the selected PTY and also appended to a hidden persisted buffer.
-- Right-Ctrl + Enter finalizes the selected stream's buffer through headless `codex exec` and saves the cleaned text to visible history. Tap Enter a second time while still holding right-Ctrl to paste that finalized text into the PTY.
+- Right-Ctrl + Fn finalizes the selected stream's buffer through headless `codex exec` and saves the cleaned text to visible history. Tap Fn a second time while still holding right-Ctrl to paste that finalized text into the PTY.
 - Right-Ctrl + M toggles command mode, where spoken captures edit the selected buffer through headless `codex exec`.
 - Each stream is an STT-owned PTY session; no terminal multiplexer is required.
 - Streams automatically take slots 1-9 and can be selected with right-Ctrl + F1-F9.
@@ -107,7 +107,7 @@ stt monitor
 `stt monitor` is dashboard-only by default. Use `stt monitor --history-limit 20` to opt into a small session history window, or `--history-stream NAME` to show one stream's session history.
 `stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before YYYY-MM-DD`, `--keep-last 50`, and `--orphan-audio`.
 
-Use right-Ctrl + `F1` through `F9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `/` to show the selected target. Use right-Ctrl + Enter to end and finalize the selected buffer; tap Enter a second time while still holding right-Ctrl to paste that finalized text. This chord does not submit a newline. Use right-Ctrl + M to toggle command mode for spoken buffer edits. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream, streams the checkpoint immediately, and appends it to the hidden buffer. Double-stroke right-Ctrl to start locked recording, then stroke it again to stop.
+Use right-Ctrl + `F1` through `F9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `/` to show the selected target. Use right-Ctrl + Fn to end and finalize the selected buffer; tap Fn a second time while still holding right-Ctrl to paste that finalized text. This chord does not submit a newline. Use right-Ctrl + M to toggle command mode for spoken buffer edits. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream, streams the checkpoint immediately, and appends it to the hidden buffer. Double-stroke right-Ctrl to start locked recording, then stroke it again to stop.
 
 ## Storage and cleanup
 
