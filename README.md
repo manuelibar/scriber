@@ -6,9 +6,8 @@ Terminal-first, self-hosted speech-to-text for dictating into slotted terminal s
 
 - Hold right-Ctrl for one second, speak, release.
 - The daemon transcribes locally through the Whisper backend at `127.0.0.1:8765`.
-- Each checkpoint is immediately streamed into the selected PTY and also appended to a hidden persisted buffer.
-- Right-Ctrl + right-Shift finalizes the selected stream's buffer through headless `codex exec` and saves the cleaned text to visible history. Tap right-Shift a second time while still holding right-Ctrl to paste that finalized text into the PTY.
-- Right-Ctrl + M toggles command mode, where spoken captures edit the selected buffer through headless `codex exec`.
+- Each completed speech capture is immediately streamed into the selected PTY.
+- Speech captures are independent. The daemon does not join them into a hidden text buffer or call Codex to rewrite them.
 - Each stream is an STT-owned PTY session; no terminal multiplexer is required.
 - Streams automatically take slots 1-9 and can be selected with right-Ctrl + F1-F9.
 - `stt monitor` shows daemon stage, selected target, streams, active durable jobs, recording duration, and a live audio level meter.
@@ -100,14 +99,14 @@ stt detach 1
 stt monitor
 ```
 
-`stt attach [NAME]` starts a managed terminal, optionally labels it with `NAME`, assigns it a slot, and selects it. `stt attach --language es-ES notes` pins a stream to Spanish; locale regions are normalized to Whisper language codes. `stt attach [NAME] -- codex` starts `codex` directly inside that managed terminal. `stt detach SLOT` removes an unnamed or named stream by slot number. `stt select NAME` chooses a named stream that receives streamed checkpoints and finalized buffer paste.
-`stt paste [N]` stages the last N visible, owned transcripts in the selected stream buffer; raw checkpoint diagnostics are skipped.
-`stt fix --from A --to B --last N` moves the last N visible owned transcript messages from stream A's history to stream B's history and stages the fixed text in stream B's buffer. If `--from` is omitted, it defaults visibly to the active stream.
+`stt attach [NAME]` starts a managed terminal, optionally labels it with `NAME`, assigns it a slot, and selects it. `stt attach --language es-ES notes` pins a stream to Spanish; locale regions are normalized to Whisper language codes. `stt attach [NAME] -- codex` starts `codex` directly inside that managed terminal. `stt detach SLOT` removes an unnamed or named stream by slot number. `stt select NAME` chooses the stream that receives dictated text.
+`stt paste [N]` injects the last N visible, owned transcripts into the selected stream.
+`stt fix --from A --to B --last N` moves the last N visible owned transcript messages from stream A's history to stream B's history and injects the fixed text into stream B. If `--from` is omitted, it defaults visibly to the active stream.
 `stt history ls [STREAM]` reads persisted owned history immediately, with `--offset` and `--limit` for paging from the newest matching messages.
 `stt monitor` is dashboard-only by default. Use `stt monitor --history-limit 20` to opt into a small session history window, or `--history-stream NAME` to show one stream's session history.
 `stt history prune` previews transcript JSON/WAV cleanup stats and asks for confirmation unless `--force` is passed. Use filters such as `--empty`, `--failed`, `--stream NAME`, `--older-than 7d`, `--before YYYY-MM-DD`, `--keep-last 50`, and `--orphan-audio`.
 
-Use right-Ctrl + `F1` through `F9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `/` to show the selected target. Use right-Ctrl + right-Shift to end and finalize the selected buffer; tap right-Shift a second time while still holding right-Ctrl to paste that finalized text. This chord does not submit a newline. Use right-Ctrl + M to toggle command mode for spoken buffer edits. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream, streams the checkpoint immediately, and appends it to the hidden buffer. Double-stroke right-Ctrl to start locked recording, then stroke it again to stop.
+Use right-Ctrl + `F1` through `F9` to select an automatically slotted stream without returning to the CLI. Use right-Ctrl + `/` to show the selected target. Press Escape to cancel the current capture. Holding right-Ctrl for one second records to the currently selected stream and injects the transcript when you release. Double-stroke right-Ctrl to start locked recording, then stroke it again to stop.
 
 ## Storage and cleanup
 

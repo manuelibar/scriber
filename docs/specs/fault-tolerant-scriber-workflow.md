@@ -47,7 +47,7 @@ The final shortcut experience must provide:
 - Current stream query: use a talk-key chord plus a query key to report the
   selected stream.
 - Fix: move the last N transcript messages from one stream history to another
-  stream history and stage the fixed text into the destination buffer.
+  stream history and inject the fixed text into the destination stream.
   Removing already-pasted text from the wrong PTY is out of scope.
 
 The talk key must not consume unrelated shortcuts. It acts as a local gesture
@@ -113,13 +113,8 @@ Required processes:
 - `CaptureSpooler`: persists in-flight audio chunks and capture metadata.
 - `Finalizer`: turns completed captures into transcript jobs.
 - `ASRWorker`: sends audio to ASR and records transcription results.
-- `DeliveryWorker`: streams checkpoint text and appends it to the selected
-  stream buffer.
-- `CommandWorker`: applies spoken command captures to a specific stream buffer.
-- `BufferFinalizationWorker`: serializes end-buffer and paste-finalized jobs,
-  finalizes staged buffer text through Codex before visible history
-  persistence, and keeps the buffer intact on finalization or persistence
-  failure.
+- `DeliveryWorker`: injects transcribed text into the selected stream target
+  and records visible transcript history.
 - `HistoryStore`: records transcript status, stream ownership, and fix
   events.
 - `StreamRegistry`: owns stream selection, slot assignment, target liveness,
@@ -146,13 +141,8 @@ Every capture should move through durable stages with a stable `capture_id`:
 5. `QueuedForASR`: persist an ASR job referencing the finalized audio.
 6. `Transcribed`: persist transcript text, raw ASR output, timing, and errors.
 7. `QueuedForDelivery`: persist intended stream and target at delivery time.
-8. `Buffered`: persist that dictated text has been staged in the stream buffer.
-9. `QueuedForCommand`: persist a spoken command targeting a stream buffer.
-10. `ApplyingCommand`: run the command-mode buffer edit.
-11. `CommandApplied`: persist command-mode success.
-12. `BufferFinalized`: persist Codex-finalized buffer text as visible owned
-   transcript history.
-13. `Failed`: persist the failed stage, error, and retry eligibility.
+8. `Delivered`: persist that dictated text has been injected into the stream.
+9. `Failed`: persist the failed stage, error, and retry eligibility.
 
 Startup recovery must scan durable captures and jobs:
 
@@ -161,10 +151,10 @@ Startup recovery must scan durable captures and jobs:
 - `AudioFinalized` or `QueuedForASR` becomes an ASR retry candidate.
 - Dictation `Transcribed` or `QueuedForDelivery` becomes a delivery retry
   candidate.
-- Command `Transcribed`, `QueuedForCommand`, or `ApplyingCommand` becomes a
-  command retry candidate.
-- `Buffered`, `CommandApplied`, and `BufferFinalized` remain immutable except
-  for later fix or command metadata.
+- Terminal `Failed` records remain in durable capture metadata but are not
+  replayed or reloaded into the active monitor on startup, even when marked
+  retryable. This avoids injecting stale historical text into a live terminal.
+- `Delivered` remains immutable except for later fix metadata.
 
 The monitor state should expose the current stage and age of each active job.
 The UI should never collapse `StoppingCapture`, `SavingAudio`, `Transcribing`,
@@ -182,7 +172,7 @@ Required behavior:
    owned by stream A.
 3. A `FixMessages` command records a history mutation:
    `from_stream=A`, `to_stream=B`, `message_ids=[...]`.
-4. `DeliveryWorker` stages the fixed text in stream B's current buffer.
+4. `DeliveryWorker` injects the fixed text into stream B's current target.
 5. Any previously streamed or pasted text in stream A remains in the PTY. The
    history view marks those messages as fixed out of A and into B.
 
@@ -247,17 +237,13 @@ implements that area.
 - A daemon restart can recover an in-flight audio file into a failed or queued
   transcript record.
 - An ASR timeout leaves a durable failed transcript record with the audio path.
-- A checkpoint streaming failure leaves transcript diagnostics available and
-  keeps the hidden buffer available for retry or fixes.
+- A delivery failure leaves transcript diagnostics available and retryable.
 - Notifications cannot delay key gesture processing.
 - Stream liveness checks cannot hold the registry lock while doing I/O.
 - The shortcut grammar passes tests for hold, double-stroke lock, slot chord,
   target query chord, cancel, and suppression of the chord's talk-key release.
-- Ending a buffer runs Codex finalization before visible history persistence,
-  and a queued finalized-buffer paste cannot overtake its preceding
-  finalization.
-- Fixing moves history ownership for the last N messages and stages the text
-  in the destination buffer without attempting to edit the source PTY.
+- Fixing moves history ownership for the last N messages and injects the text
+  into the destination stream without attempting to edit the source PTY.
 - The required ADRs exist for every implemented decision area and link back to
   this spec.
 

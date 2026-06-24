@@ -33,6 +33,6 @@ prints that default before sending the fix request.
 
 ## Consequences
 
-Fixing moves history ownership and stages the selected text in the
-destination stream's persisted buffer. It never attempts to edit text already
-streamed or pasted into the source terminal.
+Fixing moves history ownership and injects the selected text into the
+destination stream. It never attempts to edit text already streamed or pasted
+into the source terminal.
