@@ -15,7 +15,7 @@ Terminal-first, self-hosted speech-to-text for dictating into slotted terminal s
 
 ## Components
 
-- `scriber-server/`: Python FastAPI + OpenAI Whisper backend.
+- `scriber-server/`: Python FastAPI + faster-whisper backend.
 - `scriber-client/`: Go daemon + `stt` CLI for hotkeys, audio capture, IPC, stream registry, and PTY output.
 - `.private/docker-compose.yml`: generated, machine-local Compose orchestration for backend services.
 
